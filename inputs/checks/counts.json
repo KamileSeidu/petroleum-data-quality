@@ -1,0 +1,14 @@
+{
+  "seed": 22122026,
+  "totals": {
+    "stations": 8,
+    "rates": 24,
+    "sku_map": 4,
+    "calendar": 365,
+    "targets": 192,
+    "deliveries": 495,
+    "inventory": 192,
+    "sales_raw": 23600
+  },
+  "altered_sales_rows": 900
+}
