@@ -1,38 +1,52 @@
-# Which fuel sales can the reporting team trust?
+# Which fuel sales can we trust?
 
-Eight fictional Ghanaian stations sent a year's worth of shift totals. The sales team needs one clean record per station, product, day and shift. The controls team needs an explanation for every row it sets aside. The data models a fictional scenario in 2025. It contains no records from any employer.
+**Kamile Seidu · Excel, Power Query and MySQL · Ghana, 2025 · Synthetic data**
 
-## Start with the supplied inputs
+I reviewed 23,600 shift records from eight simulated fuel stations. I would include **23,020 records (97.54%)** in the annual sales report, return **340** to the stations for verification and exclude **240** duplicate copies. The biggest source of uncertainty was invalid dates, which affected 80 shifts.
 
-1. In Excel, create a blank Power Query, name it `RawSales`, paste [the M query](power-query/RawSales.pq) into Advanced Editor and change the sample file path. Its last steps add candidate fields while preserving the original text. The input file is `inputs/raw/sales_raw.csv`. Keep all 23,600 rows, including blanks and repeated sale IDs.
-2. In MySQL Workbench, use a new, empty practice schema. Check the server with `SELECT VERSION();`. The supplied views target MySQL 8.0 or newer. If you have permission, run `CREATE DATABASE portfolio_fuel_2025;` once, then run `USE portfolio_fuel_2025;` in each editor tab. If the name already exists, choose an unused name. Confirm the selection with `SELECT DATABASE();`.
-3. Open and run [the input script](inputs/mysql/01_inputs.sql) once in that schema. It creates eight tables and inserts the same data as the CSV files. No import wizard, local file permissions or credentials in scripts are needed. On error, stop and inspect the message. Use a fresh schema for a new run.
-4. Review [the classification logic](sql/02_review.sql) and run it once. Run [the controls](sql/03_controls.sql) and [the stock query](sql/04_inventory.sql) as often as needed. Export the final result set from the controls as a comma-delimited UTF-8 file with headers in `local/review.csv`. Create the local folder if needed.
-5. In this folder, run `node scripts/check-export.mjs local/review.csv`. It compares the four exported fields to the hidden test labels by source row. It also detects repeated and missing rows. A correct result has zero mismatches and zero missing rows. The checker accepts this specific simple CSV format with optional double quotes.
-6. Finish the Excel review in [the workbook brief](EXCEL.md). Save a redacted screenshot and an analysis of one exception before publishing.
+[![Excel dashboard showing 23,020 accepted records, 340 held for investigation, 240 duplicate copies and 14 passing sales checks](evidence/dashboard.webp)](evidence/dashboard.webp)
 
-## Reference controls for the supplied run
+[Open the full Excel dashboard](evidence/dashboard.webp) · [Check the evidence](evidence/validation.md) · [Rebuild in Excel](EXCEL.md) · [Reproduce in MySQL](docs/mysql.md)
 
-| Classification | Rows | Treatment |
-| --- | ---: | --- |
-| Retain | 22,700 | Keep unchanged |
-| Normalise | 320 | Standardise 200 product aliases and 120 unit suffixes |
-| Hold | 340 | Request correction from the record owner |
-| Exclude | 240 | Exclude the later duplicate copy, retain its audit record |
-| **All input rows** | **23,600** | **Every source row has one disposition** |
+## What enters the report?
 
-The 23,020 accepted records total 8,508,839 litres, GHS 119,161,043.85 revenue and GHS 110,883,685.57 modelled product cost. These are test expectations for the seeded dataset. Held records are excluded. The 340 held rows include 80 invalid dates, 60 missing and 60 unknown station codes, 60 amounts that fail multiplication, 40 blank amounts and 40 zero volumes.
+| Decision | Records | Treatment |
+|---|---:|---|
+| Retain | 22,700 | Include the original values. |
+| Normalise | 320 | Resolve 200 approved product aliases and 120 volume suffixes, then include the records. |
+| Hold | 340 | Request source evidence before recognising the sale. |
+| Exclude | 240 | Keep the later copies in the audit trail so every input line is accounted for. |
 
-## Assumptions and limitations
+Of the 900 flagged records, 320 could be corrected using known rules. That leaves 580 exceptions outside reported revenue.
 
-- One source row can have only one seeded defect. The rule order records one primary reason. Real inputs can have several simultaneous defects.
-- All duplicated sale IDs in this exercise repeat an identical original, apart from source row. The earliest source row wins. If any copy conflicts with the original, review the whole group before reusing this rule elsewhere.
-- A missing amount stays on hold. A calculated amount can guide a follow-up but cannot replace a reported amount without evidence.
-- Physical closing stock includes sales still awaiting validation. The inventory residual combines unresolved sales and any simulated stock adjustments. It does not establish theft, leakage or financial loss.
-- Geographic patterns, price changes, cost assumptions and delays were programmed. Any resulting trend describes the simulation only.
+| Accepted sales | 2025 result |
+|---|---:|
+| Volume | 8,508,839 L |
+| Revenue | GHS 119,161,043.85 |
+| Modelled product cost | GHS 110,883,685.57 |
+| Gross profit | GHS 8,277,358.28 |
 
-## Reproduce and verify
+## Three decisions from the audit
 
-The inputs are already supplied. To create a fresh copy run `node scripts/generate.mjs regenerated` in this folder. The generator uses seed 22122026, only Node's standard library and a new output directory. Existing output directories are protected. The first eight CSVs in `inputs/raw/` are the analytical inputs. The SQL script loads exactly those sources. Keep `inputs/checks/` separate until testing. No check file is an analysis input.
+| Source row | What I found | Reporting decision |
+|---|---|---|
+| 277 | The label ` petrol ` maps to PMS after trimming and capitalisation. | Keep 307 L and GHS 4,144.50. |
+| 9,069 and 23,361 | Both copies of TX009069 report 121 L and GHS 1,651.65. | Count the first once and exclude the repeated import. |
+| 197 | 216 L at GHS 13.50 gives GHS 2,916.00. The ticket reports GHS 2,928.50. | Hold the sale and verify the GHS 12.50 difference against the original ticket. |
 
-The [data dictionary](DATA_DICTIONARY.md) defines the keys, units and controls. Independent checks verified the classifications in a compatible SQL test engine. Record your own MySQL and desktop Excel results before treating this as completed portfolio work.
+The duplicate rule applies to this single batch of identical reimports. Conflicting copies would require a separate investigation.
+
+## Where I would investigate first
+
+All 14 sales controls passed. Physical inventory still ended **130,687 L below the balance implied by accepted sales**. Of 192 station, product and month combinations, 166 were below expectation and 26 balanced.
+
+December diesel at S01 in Tema had the largest difference. Staff counted 25,978 L against 30,794 L expected. I would check two held shift tickets and the pump readings first. If both volumes were confirmed, they would explain 1,929 L of the 4,816 L difference. The remaining 2,887 L would still require investigation.
+
+This is a simulated case. Held transactions and stock adjustments can affect the residual. The result cannot establish theft, leakage or a financial loss.
+
+## How to inspect the work
+
+- [Data dictionary](DATA_DICTIONARY.md) covers the fields, keys and assumptions. Each sale is a shift summary.
+- [Power Query](power-query/) contains the 13 workbook queries and functions, adapted to use one local folder parameter. The connected workbook stays private.
+- [MySQL sales rules](sql/04_sales_validation.sql) and [inventory reconciliation](sql/07_stock_reconciliation.sql) implement the checks against the source data.
+- [Row checker](scripts/check-export.mjs) compares the four audit fields with the fixed simulation labels. Financial amounts are verified separately.
